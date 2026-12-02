@@ -8,7 +8,39 @@
 
 **Target Venue:** IEEE MLSP / Interspeech / ICASSP
 
-## 📌 Overview
+## Overview
+
+```mermaid
+flowchart TD
+    subgraph HPS["(a) Standard Harmonic Product Spectrum (Classical)"]
+        direction LR
+        IN_A["Frame x[n]"] --> STFT_A["STFT Mag |X(k)|"]
+        STFT_A --> DS["Integer Harmonic Probing<br/>r · k (r = 1...R)"]
+        DS --> SUM_A["Unweighted Log Sum<br/>∑ ln |X(rk)|"]
+        SUM_A --> ARG_A["Discrete argmax"]
+        ARG_A --> FAIL["❌ Octave-Halving Trap<br/>k_sub ≈ k₀/2"]
+    end
+
+    subgraph ARS["(b) Proposed ARS-HLS with Inter-Harmonic Penalization"]
+        direction LR
+        IN_B["Frame x[n]"] --> STFT_B["STFT Log-Power<br/>Y(k) = ln(|X(k)|² + ε)"]
+        
+        STFT_B --> H_BRANCH["Harmonic Branch<br/>wᵣ · Y(rk) (r = 2...5)"]
+        STFT_B --> IHP_BRANCH["Inter-Harmonic Branch (IHP)<br/>βₘ · Y_mid(k) (m = 0...4)"]
+        
+        H_BRANCH --> SAL["Salience Kernel S(k)<br/>Y(k) + ∑ wᵣY - ∑ βₘ Y_mid"]
+        IHP_BRANCH --> SAL
+        
+        SAL --> ARG_B["Discrete argmax"]
+        ARG_B --> PARAB["Sub-Bin Parabolic<br/>Interpolation (δ)"]
+        PARAB --> SUCCESS["✅ Instantaneous True f₀<br/>(3.55% OctErr, RTF < 10⁻⁴)"]
+    end
+
+    style HPS fill:#fff5f5,stroke:#feb2b2,stroke-width:1.5px
+    style ARS fill:#f0fff4,stroke:#9ae6b4,stroke-width:1.5px
+    style FAIL fill:#fed7d7,stroke:#e53e3e,stroke-width:1.5px,color:#9b2c2c
+    style SUCCESS fill:#c6f6d5,stroke:#38a169,stroke-width:1.5px,color:#22543d
+```
 
 **ARS-HLS** (*Augmented Random Search Harmonic Log Spectrum*) is an instantaneous, ultra-low-latency fundamental frequency ($f_0$) estimator engineered for resource-constrained edge microcontrollers (e.g., ESP32, ARM Cortex-M) and real-time audio systems (DAWs, game engines, telecommunications).
 
@@ -16,7 +48,7 @@ Classical frequency-domain algorithms like Noll's Harmonic Product Spectrum (HPS
 
 ARS-HLS eliminates subharmonic bifurcation within individual STFT frames via **Inter-Harmonic Penalization (IHP)**. By evaluating fractional harmonic midpoints, the kernel actively carves out spurious subharmonics without multi-frame temporal lattices. Because discrete spectral peak selection is non-differentiable, the continuous 9-parameter kernel is optimized offline directly on laryngograph ground truth using **Augmented Random Search (ARS)**.
 
-## 🔬 Core Architectural Innovations
+## Core Architectural Innovations
 
 1. **Inter-Harmonic Penalization (IHP):** Probes spectral valleys at fractional half-harmonic offsets ($k_m^{(-)} = m \cdot k + \lfloor k/2 \rfloor$). When candidate $k$ evaluates at a subharmonic ($f_0/2$), probe multiples land in true spectral valleys, penalizing the candidate salience before peak extraction.
 
@@ -32,7 +64,7 @@ $$
 \mathcal{J}(\bm{\theta}) = \text{RPA} - 2.0 \cdot \text{OctErr} - 0.05 \cdot \text{MAE}
 $$
 
-## 📊 Empirical Benchmarks (PTDB-TUG Corpus)
+## Empirical Benchmarks (PTDB-TUG Corpus)
 
 Benchmarked on the full **PTDB-TUG** dataset ($N = 807{,}676$ frames across 20 English speakers) using an **inverted 5-fold speaker-disjoint cross-validation protocol** (trained on 4 speakers / 20%, evaluated out-of-sample on 16 unseen speakers / 80%).
 
@@ -63,7 +95,7 @@ Benchmarked on the full **PTDB-TUG** dataset ($N = 807{,}676$ frames across 20 E
 
 Under severe AWGN ($-5$,dB to $20$,dB SNR), ARS-HLS maintains $68.5\%$ **RPA at** $-5$**,dB**, consistently outperforming **SwiftF0** (a 95,000-parameter deep convolutional neural network) across the entire SNR curve while using only 9 static parameters.
 
-## 🧠 Learned Weight Profiling
+## Learned Weight Profiling
 
 The learned weight vectors show acoustic consistency across all cross-validation folds:
 
@@ -78,7 +110,7 @@ Inharmonic Suppression Penalties (beta):
 
 The optimizer automatically concentrates maximum attenuation on $\beta_0$ ($f_0/4$) and $\beta_1$ ($3f_0/4$), suppressing subharmonic ridges while naturally decaying to zero by the 5th valley.
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```
 ├── arshls_ptdb_tug_full_evaluation.ipynb  # Primary reproducible Colab/Jupyter notebook
@@ -92,7 +124,7 @@ The optimizer automatically concentrates maximum attenuation on $\beta_0$ ($f_0/
 
 ```
 
-## 🚀 Quickstart & Notebook Execution
+## Quickstart & Notebook Execution
 
 ### 1. Requirements
 
@@ -171,7 +203,7 @@ If you use ARS-HLS in your research or edge DSP pipeline, please cite:
 
 ```
 
-## 📄 Licensing
+## Licensing
 
 This project and its reference implementations are dual-licensed:
 
